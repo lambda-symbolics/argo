@@ -88,6 +88,20 @@ one object, elements in one array, and characters in one number."
       (when (eq fast slow)
         (return nil)))))
 
+(-> json--encoding-number (real) (or integer float))
+(defun json--encoding-number (value)
+  "Return the finite number to measure and encode, converting ratios once per pass."
+  (when (integerp value)
+    (return-from json--encoding-number value))
+  (handler-case
+      (let ((number (if (floatp value) value (coerce value 'double-float))))
+        (when (<= most-negative-long-float number most-positive-long-float)
+          (return-from json--encoding-number number)))
+    (arithmetic-error ()
+      nil))
+  (error 'json-unrepresentable :value   value
+                               :message "A JSON number must have a finite representation."))
+
 (-> json--measure (t json-limits t) null)
 (defun json--measure (value limits false-value)
   "Check the caller's VALUE against LIMITS iteratively.
@@ -163,9 +177,9 @@ encoder to report."
                                (json-limits-maximum-array-elements limits))
                         (dolist (child current)
                           (schedule child depth)))
-                       ((realp current)
+                       ((and (realp current) (json-limits-maximum-number-characters limits))
                         (json--check (json-limits-maximum-number-characters limits)
                                      ':number-characters
                                      (length (with-output-to-string (stream)
-                                               (yason:encode current stream)))))))))))
+                                               (yason:encode (json--encoding-number current) stream)))))))))))
   nil)

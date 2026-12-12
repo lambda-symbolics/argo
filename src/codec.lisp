@@ -14,16 +14,6 @@
          :value   value
          :message (apply #'format nil control arguments)))
 
-(-> json--finite-float-p (float) boolean)
-(defun json--finite-float-p (float)
-  "Return true when FLOAT is neither infinite nor NaN."
-  (handler-case
-      (progn
-        (rational float)
-        t)
-    (arithmetic-error ()
-      nil)))
-
 (-> json--encoding-value (t t) t)
 (defun json--encoding-value (value false-value)
   "Return a validated copy of VALUE for Yason, translating FALSE-VALUE.
@@ -47,14 +37,8 @@ unrepresentable values signal JSON-UNREPRESENTABLE."
                   value)
                  ((stringp value)
                   value)
-                 ((integerp value)
-                  value)
-                 ((rationalp value)
-                  (coerce value 'double-float))
-                 ((floatp value)
-                  (unless (json--finite-float-p value)
-                    (json--unrepresentable value "JSON numbers are finite, not ~S." value))
-                  value)
+                 ((realp value)
+                  (json--encoding-number value))
                  ((hash-table-p value)
                   (container
                    value

@@ -112,6 +112,18 @@
 (define-test test-ratios-encode-as-floats
   (test-equal 0.5d0 (json-decode (json-encode 1/2)) :test #'=))
 
+(define-test test-number-representation
+  (dolist (limits (list nil (make-json-limits :maximum-depth 2)
+                        (make-json-limits :maximum-number-characters 3)))
+    (test-equal "[0.5]" (json-encode #(1/2) :limits limits))
+    (dolist (value (list (+ 1/2 (* 2 (truncate most-positive-double-float)))
+                         #+sbcl sb-ext:double-float-positive-infinity
+                         #+sbcl sb-ext:double-float-negative-infinity
+                         #+sbcl (locally (declare (notinline sb-kernel:make-double-float))
+                                  (sb-kernel:make-double-float #x7ff80000 0))))
+      (dolist (encoder (list #'json-encode #'json-encode-utf8))
+        (test-signals json-unrepresentable (funcall encoder (vector value) :limits limits))))))
+
 (define-test test-codec-marker-options
   (let* ((marker (gensym "FALSE"))
          (source "{\"f\":false,\"n\":null,\"t\":true,\"a\":[false,null,[],{}]}")
