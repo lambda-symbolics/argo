@@ -88,13 +88,15 @@ one object, elements in one array, and characters in one number."
       (when (eq fast slow)
         (return nil)))))
 
-(-> json--encoding-number (real) (or integer float))
-(defun json--encoding-number (value)
-  "Return the finite number to measure and encode, converting ratios once per pass."
+(-> json--encoding-number (real &optional boolean) (or integer float))
+(defun json--encoding-number (value &optional normalize-p)
+  "Validate VALUE, converting ratios and, when NORMALIZE-P, floats to double precision."
   (when (integerp value)
     (return-from json--encoding-number value))
   (handler-case
-      (let ((number (if (floatp value) value (coerce value 'double-float))))
+      (let ((number (if (and (floatp value) (not normalize-p))
+                        value
+                        (coerce value 'double-float))))
         (when (<= most-negative-long-float number most-positive-long-float)
           (return-from json--encoding-number number)))
     (arithmetic-error ()
