@@ -55,6 +55,7 @@
 (define-test test-grammar-accepts-rfc-8259-documents
   (dolist (source '("0" "-0" "1e5" "0.25E-3" "\"\"" "\"\\\"\\\\\\/\\b\\f\\n\\r\\t\""
                     "true" "false" "null" "[]" "{}" " [ 1 , { \"a\" : [ ] } ] "
+                    "\"٢٤\"" "\"\\u00aF\""
                     "{\"a\":{\"b\":[null,true,false,\"c\"]}}"))
     (test-assert (handler-case
                      (progn
@@ -68,6 +69,7 @@
   (dolist (case '(("" 0) ("{" 1) ("[1,]" 3) ("{\"a\":1,}" 7) ("{1:2}" 1)
                   ("{a:1}" 1) ("[1] [2]" 4) ("{\"a\":1} x" 8) ("nul" 0)
                   ("01" 1) ("1." 2) (".5" 0) ("1e" 2) ("+1" 0) ("-" 1)
+                  ("1٢" 1) ("1.٢" 2) ("1e٢" 2) ("\"\\u00٤1\"" 5)
                   ("\"abc" 4) ("\"\\x\"" 2) ("\"\\u12g4\"" 5)
                   ("[1 2]" 3) ("{\"a\" 1}" 5) ("[true false]" 6)))
     (destructuring-bind (source position) case

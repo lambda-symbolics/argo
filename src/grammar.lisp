@@ -104,7 +104,10 @@ checks the grammar."
                     (loop for offset from 2 below 6
                           for position = (+ index offset)
                           unless (and (< position length)
-                                      (digit-char-p (char source position) 16))
+                                      (let ((digit (char source position)))
+                                        (or (char<= #\0 digit #\9)
+                                            (char<= #\a digit #\f)
+                                            (char<= #\A digit #\F))))
                             do (json--syntax position "Expected a hexadecimal digit"))
                     (incf index 6))
                    (t
@@ -112,7 +115,7 @@ checks the grammar."
 
              (scan-digits ()
                (let ((start index))
-                 (loop while (and (< index length) (digit-char-p (char source index)))
+                 (loop while (and (< index length) (char<= #\0 (char source index) #\9))
                        do (incf index))
                  (when (= start index)
                    (json--syntax index "Expected a digit"))))
