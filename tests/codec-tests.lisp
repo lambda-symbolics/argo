@@ -124,6 +124,16 @@
       (dolist (encoder (list #'json-encode #'json-encode-utf8))
         (test-signals json-unrepresentable (funcall encoder (vector value) :limits limits))))))
 
+(define-test test-decimal-io
+  (let ((*read-base*   16)
+        (*print-base*  16)
+        (*print-radix* t))
+    (test-equal #(31) (json-decode "[31]") :test #'equalp)
+    (dolist (limits (list nil (make-json-limits :maximum-number-characters 2)))
+      (test-equal "[31]" (json-encode #(31) :limits limits))
+      (test-equal "[31]" (flexi-streams:octets-to-string (json-encode-utf8 #(31) :limits limits)
+                                                         :external-format :utf-8)))))
+
 (define-test test-codec-marker-options
   (let* ((marker (gensym "FALSE"))
          (source "{\"f\":false,\"n\":null,\"t\":true,\"a\":[false,null,[],{}]}")

@@ -63,14 +63,6 @@ unrepresentable values signal JSON-UNREPRESENTABLE."
                   (json--unrepresentable value "~S has no JSON representation." value)))))
       (copy value))))
 
-(-> json--yason-encode (t stream) null)
-(defun json--yason-encode (prepared stream)
-  "Write PREPARED as compact JSON, regardless of ambient boolean bindings."
-  (let ((yason:true  'yason:true)
-        (yason:false 'yason:false))
-    (yason:encode prepared stream))
-  nil)
-
 (-> json-encode (t &key (:limits (or null json-limits)) (:false-value t)) string)
 (defun json-encode (value &key limits (false-value (json-false)))
   "Encode VALUE as one compact JSON string, translating FALSE-VALUE as false.
@@ -116,7 +108,8 @@ through one string, an unlimited encoding streams octets directly."
 (-> json--parse (string t (member nil :null)) t)
 (defun json--parse (source false-value null-value)
   "Build SOURCE's value with explicit markers after JSON--SCAN accepted it."
-  (let ((yason:true                    t)
+  (let ((*read-base*                  10)
+        (yason:true                    t)
         (yason:false                   false-value)
         (yason:*parse-object-as-alist* nil))
     (handler-case

@@ -102,6 +102,16 @@ one object, elements in one array, and characters in one number."
   (error 'json-unrepresentable :value   value
                                :message "A JSON number must have a finite representation."))
 
+(-> json--yason-encode (t stream) null)
+(defun json--yason-encode (prepared stream)
+  "Use identical decimal and boolean syntax for length checks and final output."
+  (let ((*print-base*  10)
+        (*print-radix* nil)
+        (yason:true    'yason:true)
+        (yason:false   'yason:false))
+    (yason:encode prepared stream))
+  nil)
+
 (-> json--measure (t json-limits t) null)
 (defun json--measure (value limits false-value)
   "Check the caller's VALUE against LIMITS iteratively.
@@ -181,5 +191,6 @@ encoder to report."
                         (json--check (json-limits-maximum-number-characters limits)
                                      ':number-characters
                                      (length (with-output-to-string (stream)
-                                               (yason:encode (json--encoding-number current) stream)))))))))))
+                                               (json--yason-encode (json--encoding-number current)
+                                                                   stream)))))))))))
   nil)
