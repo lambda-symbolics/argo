@@ -31,6 +31,7 @@ checks the grammar."
         (index     0)
         ;; Each open container is a cons of :OBJECT or :ARRAY and the count.
         (stack     '())
+        (depth     0)
         (state     ':value)
         (nodes     0)
         (aggregate 0))
@@ -47,12 +48,14 @@ checks the grammar."
              (open-container (kind)
                (node)
                (push (cons kind 0) stack)
-               (json--check (bound #'json-limits-maximum-depth) ':depth (length stack))
+               (incf depth)
+               (json--check (bound #'json-limits-maximum-depth) ':depth depth)
                (incf index)
                (setf state (if (eq kind ':object) ':key-or-close ':value-or-close)))
 
              (close-container ()
                (pop stack)
+               (decf depth)
                (incf index)
                (complete))
 

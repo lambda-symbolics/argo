@@ -26,6 +26,11 @@
   (test-equal 3 (length (json-decode "[1,2,3]" :limits *json-strict-limits*)))
   (test-equal "[1,2,3]" (json-encode (json-array 1 2 3) :limits *json-strict-limits*)))
 
+(define-test test-depth-counts-open-containers
+  (let ((limits (make-json-limits :maximum-depth 3)))
+    (test-equal 2 (length (json-decode "[{\"a\":[]},{\"b\":[]}]" :limits limits)))
+    (test-signals json-limit-exceeded (json-decode "[{\"a\":[{}]}]" :limits limits))))
+
 (define-test test-deep-documents-are-refused-without-recursion
   (let ((source (concatenate 'string
                              (make-string 100000 :initial-element #\[)
